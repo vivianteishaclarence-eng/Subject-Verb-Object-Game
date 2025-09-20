@@ -1,0 +1,277 @@
+import React, { useState } from "react";
+
+// SVO Escape Room - Single-file React component
+// Tailwind CSS utility classes are used for styling (assumes Tailwind is available in the host project).
+// How to use: drop this component into a React app (e.g. src/App.jsx) and run. Replace image URLs with your own if needed.
+
+export default function SvoEscapeRoom() {
+  const [stage, setStage] = useState(1);
+  const [log, setLog] = useState([]);
+
+  // Stage 1: Cipher (A1Z26 -> letters)
+  const cipherNote = "19 21 2 10 5 3 20 | 22 5 18 2 | 15 2 10 5 3 20"; // SUBJECT | VERB | OBJECT
+  const [cipherAnswer, setCipherAnswer] = useState("");
+  const checkCipher = () => {
+    const normalized = cipherAnswer.trim().toUpperCase();
+    if (normalized === "SUBJECT VERB OBJECT") {
+      setLog((l) => [...l, "Stage 1 solved"]);
+      setStage(2);
+    } else {
+      alert("Not quite — try decoding each number to a letter (A=1). Example: 19 = S");
+    }
+  };
+
+  // Stage 2: Rearrangement
+  const scrambled = "Ball the kick boys two.";
+  const [rearrangeAnswer, setRearrangeAnswer] = useState("");
+  const checkRearrange = () => {
+    const normalized = rearrangeAnswer.trim().toLowerCase();
+    const target = "two boys kick the ball";
+    if (normalized === target) {
+      setLog((l) => [...l, "Stage 2 solved"]);
+      setStage(3);
+    } else alert("Try re-ordering the words into a natural English SVO sentence. Hint: how many boys?");
+  };
+
+  // Stage 3: Mini crossword -> We'll implement two clue answers; when both correct, reveal CODE
+  const [across, setAcross] = useState("");
+  const [down, setDown] = useState("");
+  const checkCrossword = () => {
+    if (across.trim().toLowerCase() === "eats" && down.trim().toLowerCase() === "tells") {
+      setLog((l) => [...l, "Stage 3 solved (CODE=BOOK)"]);
+      setStage(4);
+    } else alert("One or more answers are wrong. Across: 'The cat ___ the fish.' Down: 'The teacher ___ a story.'");
+  };
+
+  // Stage 4: The shapeshifter - require 3 unique SVO sentences starting with 'The dragon'
+  const [sent1, setSent1] = useState("");
+  const [sent2, setSent2] = useState("");
+  const [sent3, setSent3] = useState("");
+  const checkShapeshifter = () => {
+    const arr = [sent1, sent2, sent3].map(s => s.trim()).filter(Boolean);
+    if (arr.length < 3) return alert("Please write three sentences.");
+    const allStart = arr.every(s => s.toLowerCase().startsWith("the dragon "));
+    const distinct = new Set(arr.map(s => s.toLowerCase())).size === 3;
+    const allSvo = arr.every(s => s.split(" ").length >= 3);
+    if (!allStart) return alert("Each sentence must start with 'The dragon ...'");
+    if (!distinct) return alert("Make the three sentences different from each other.");
+    if (!allSvo) return alert("Each answer should be a sentence in SVO format (at least 3 words).");
+    setLog(l => [...l, "Stage 4 solved"]);
+    setStage(5);
+  };
+
+  // Stage 5: False Object Trap - multiple choice
+  const options = ["wall", "brush", "picture", "floor"];
+  const [choice, setChoice] = useState(null);
+  const checkChoice = () => {
+    // correct ones are wall, picture, floor. Brush is 'part of the action' (we'll treat brush as incorrect)
+    if (choice === "brush") {
+      alert("Correct — 'brush' is not a direct object in that sentence. Nice catch!");
+      setLog(l => [...l, "Stage 5 solved"]);
+      setStage(6);
+    } else alert("Not the trap — think: which word doesn't fit as the object of 'paints'?");
+  };
+
+  // Stage 6: Mirror Room (reverse sentence)
+  const mirror = "The cake eats the girl.";
+  const [mirrorAns, setMirrorAns] = useState("");
+  const checkMirror = () => {
+    if (mirrorAns.trim().toLowerCase() === "the girl eats the cake") {
+      setLog(l => [...l, "Stage 6 solved"]);
+      setStage(7);
+    } else alert("Reverse the logic: who is doing the action, and who receives it?");
+  };
+
+  // Stage 7: Final code—use three sentences to derive numbers and form code
+  const [final1, setFinal1] = useState("");
+  const [final2, setFinal2] = useState("");
+  const [final3, setFinal3] = useState("");
+  const [finalCode, setFinalCode] = useState("");
+  const checkFinal = () => {
+    const countWords = s => s.trim() ? s.trim().split(/\s+/).length : 0;
+    const n1 = countWords(final1);
+    const n2 = countWords(final2);
+    const n3 = countWords(final3);
+    const code = `${n1}${n2}${n3}`;
+    if (code === finalCode.trim()) {
+      setLog(l => [...l, "FINAL: Room escaped!"]);
+      setStage(8);
+    } else alert(`Wrong code. The expected code computed from your three sentences was ${code}. Use that.`);
+  };
+
+  const resetGame = () => {
+    setStage(1);
+    setLog([]);
+    setCipherAnswer(""); setRearrangeAnswer(""); setAcross(""); setDown("");
+    setSent1(""); setSent2(""); setSent3(""); setChoice(null);
+    setMirrorAns(""); setFinal1(""); setFinal2(""); setFinal3(""); setFinalCode("");
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-white p-6">
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-6">
+        <h1 className="text-2xl font-bold mb-2">SVO Escape Room — Digital Edition</h1>
+        <p className="text-sm text-gray-600 mb-4">Complete each stage by solving SVO-focused puzzles. Images, hints, and interactivity included.</p>
+
+        <div className="mb-6">
+          <div className="flex gap-2 items-center">
+            <div className={`px-3 py-1 rounded-full ${stage>=1? 'bg-green-100':'bg-gray-100'}`}>1</div>
+            <div className={`px-3 py-1 rounded-full ${stage>=2? 'bg-green-100':'bg-gray-100'}`}>2</div>
+            <div className={`px-3 py-1 rounded-full ${stage>=3? 'bg-green-100':'bg-gray-100'}`}>3</div>
+            <div className={`px-3 py-1 rounded-full ${stage>=4? 'bg-green-100':'bg-gray-100'}`}>4</div>
+            <div className={`px-3 py-1 rounded-full ${stage>=5? 'bg-green-100':'bg-gray-100'}`}>5</div>
+            <div className={`px-3 py-1 rounded-full ${stage>=6? 'bg-green-100':'bg-gray-100'}`}>6</div>
+            <div className={`px-3 py-1 rounded-full ${stage>=7? 'bg-green-100':'bg-gray-100'}`}>7</div>
+          </div>
+        </div>
+
+        {/* Stage views */}
+        {stage === 1 && (
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Stage 1 — The Locked Door (Cipher)</h2>
+            <p className="mb-2">You find a coded note. Decode using A=1, B=2 ...</p>
+            <div className="mb-4">
+              <pre className="p-4 bg-gray-50 rounded">{cipherNote}</pre>
+              <img src="https://images.unsplash.com/photo-1555949963-aa79dcee981d?auto=format&fit=crop&w=800&q=60" alt="coded note" className="w-full md:w-1/2 rounded mt-3" />
+            </div>
+            <input className="border p-2 rounded w-full md:w-1/2" placeholder="Type your decoded text e.g. SUBJECT VERB OBJECT" value={cipherAnswer} onChange={e=>setCipherAnswer(e.target.value)} />
+            <div className="mt-3 flex gap-2">
+              <button className="px-4 py-2 bg-blue-600 text-white rounded" onClick={checkCipher}>Unlock</button>
+              <button className="px-4 py-2 bg-gray-200 rounded" onClick={()=>setCipherAnswer('SUBJECT VERB OBJECT')}>Cheat: Fill answer</button>
+            </div>
+          </div>
+        )}
+
+        {stage === 2 && (
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Stage 2 — The Wrong Spell (Rearrange)</h2>
+            <p className="mb-2">A wizard scrambled the words. Rearrange into a natural SVO sentence.</p>
+            <div className="mb-3">
+              <div className="inline-block p-4 bg-yellow-50 rounded">"{scrambled}"</div>
+              <img src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=800&q=60" alt="wizard" className="w-full md:w-1/3 rounded mt-3" />
+            </div>
+            <input className="border p-2 rounded w-full md:w-1/2" placeholder="Type rearranged sentence" value={rearrangeAnswer} onChange={e=>setRearrangeAnswer(e.target.value)} />
+            <div className="mt-3">
+              <button className="px-4 py-2 bg-blue-600 text-white rounded" onClick={checkRearrange}>Submit</button>
+            </div>
+          </div>
+        )}
+
+        {stage === 3 && (
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Stage 3 — The Locked Chest (Mini Crossword)</h2>
+            <p className="mb-2">Fill in the blanks. The highlighted letters form a secret code.</p>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm">Across: "The cat ___ the fish."</label>
+                <input value={across} onChange={e=>setAcross(e.target.value)} className="border p-2 rounded w-full" placeholder="e.g. eats" />
+              </div>
+              <div>
+                <label className="block text-sm">Down: "The teacher ___ a story."</label>
+                <input value={down} onChange={e=>setDown(e.target.value)} className="border p-2 rounded w-full" placeholder="e.g. tells" />
+              </div>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={checkCrossword} className="px-4 py-2 bg-blue-600 text-white rounded">Check</button>
+              <button onClick={()=>{setAcross('eats'); setDown('tells')}} className="px-4 py-2 bg-gray-200 rounded">Hint: Fill</button>
+            </div>
+            <p className="mt-3 text-sm text-gray-700">Hint: When correct, highlighted letters will spell <span className="font-mono">BOOK</span>.</p>
+            <img src="https://images.unsplash.com/photo-1529257414772-19610d32a9b8?auto=format&fit=crop&w=800&q=60" alt="crossword" className="w-full md:w-1/2 rounded mt-3" />
+          </div>
+        )}
+
+        {stage === 4 && (
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Stage 4 — The Shape Shifter (Create 3 Sentences)</h2>
+            <p className="mb-2">Write three different SVO sentences starting with <strong>The dragon</strong>.</p>
+            <div className="grid gap-2">
+              <input className="border p-2 rounded" placeholder="The dragon ..." value={sent1} onChange={e=>setSent1(e.target.value)} />
+              <input className="border p-2 rounded" placeholder="The dragon ..." value={sent2} onChange={e=>setSent2(e.target.value)} />
+              <input className="border p-2 rounded" placeholder="The dragon ..." value={sent3} onChange={e=>setSent3(e.target.value)} />
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={checkShapeshifter} className="px-4 py-2 bg-blue-600 text-white rounded">Submit Sentences</button>
+              <button onClick={()=>{setSent1('The dragon breathes fire'); setSent2('The dragon guards treasure'); setSent3('The dragon scares villagers')}} className="px-4 py-2 bg-gray-200 rounded">Example</button>
+            </div>
+            <img src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=60" alt="dragon" className="w-full md:w-1/2 rounded mt-3" />
+          </div>
+        )}
+
+        {stage === 5 && (
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Stage 5 — Time Bomb (False Object Trap)</h2>
+            <p className="mb-2">Pick which object makes the sentence incorrect: "The boy paints the ___"</p>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              {options.map(opt => (
+                <button key={opt} onClick={()=>setChoice(opt)} className={`p-3 border rounded ${choice===opt? 'ring-2 ring-blue-300':''}`}>{opt}</button>
+              ))}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={checkChoice} className="px-4 py-2 bg-blue-600 text-white rounded">Check Trap</button>
+              <button onClick={()=>setChoice('brush')} className="px-4 py-2 bg-gray-200 rounded">Select brush (hint)</button>
+            </div>
+            <img src="https://images.unsplash.com/photo-1504198453319-5ce911bafcde?auto=format&fit=crop&w=800&q=60" alt="painting" className="w-full md:w-1/2 rounded mt-3" />
+          </div>
+        )}
+
+        {stage === 6 && (
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Stage 6 — The Mirror Room (Reverse Logic)</h2>
+            <p className="mb-2">The mirror shows a wrong sentence. Reverse it into a logical SVO sentence.</p>
+            <div className="p-3 bg-gray-50 rounded">"{mirror}"</div>
+            <input value={mirrorAns} onChange={e=>setMirrorAns(e.target.value)} className="border p-2 rounded w-full md:w-1/2 mt-3" placeholder="Type corrected sentence" />
+            <div className="mt-3">
+              <button onClick={checkMirror} className="px-4 py-2 bg-blue-600 text-white rounded">Fix Mirror</button>
+              <button onClick={()=>setMirrorAns('The girl eats the cake')} className="px-4 py-2 bg-gray-200 rounded">Fill example</button>
+            </div>
+            <img src="https://images.unsplash.com/photo-1517697471339-4aa32003a3a0?auto=format&fit=crop&w=800&q=60" alt="mirror" className="w-full md:w-1/2 rounded mt-3" />
+          </div>
+        )}
+
+        {stage === 7 && (
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Stage 7 — Final Door (Combination Lock)</h2>
+            <p className="mb-2">Type three SVO sentences below. The lock uses the number of words in each sentence as digits.</p>
+            <div className="grid gap-2">
+              <input className="border p-2 rounded" placeholder="Sentence 1" value={final1} onChange={e=>setFinal1(e.target.value)} />
+              <input className="border p-2 rounded" placeholder="Sentence 2" value={final2} onChange={e=>setFinal2(e.target.value)} />
+              <input className="border p-2 rounded" placeholder="Sentence 3" value={final3} onChange={e=>setFinal3(e.target.value)} />
+            </div>
+            <div className="mt-3">
+              <input className="border p-2 rounded w-40 mr-2" placeholder="Enter code e.g. 455" value={finalCode} onChange={e=>setFinalCode(e.target.value)} />
+              <button onClick={checkFinal} className="px-4 py-2 bg-blue-600 text-white rounded">Try Code</button>
+            </div>
+
+            <p className="mt-3 text-sm text-gray-600">Tip: Count each word (including 'the' & 'a'). Example earlier used: 'The knight fights the dragon.' (4 words)</p>
+            <img src="https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=800&q=60" alt="lock" className="w-full md:w-1/2 rounded mt-3" />
+          </div>
+        )}
+
+        {stage === 8 && (
+          <div className="text-center py-8">
+            <h2 className="text-2xl font-bold mb-2">🎉 You escaped!</h2>
+            <p className="mb-4">Well done — pupils who complete this have practised decoding, rearranging, creating and analysing SVO sentences.</p>
+            <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=60" alt="celebrate" className="mx-auto rounded w-full md:w-1/3" />
+            <div className="mt-4">
+              <button onClick={resetGame} className="px-4 py-2 bg-indigo-600 text-white rounded">Play again</button>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-6 bg-gray-50 p-3 rounded">
+          <h3 className="font-semibold">Teacher notes & customization</h3>
+          <ul className="list-disc ml-5 text-sm mt-2 text-gray-700">
+            <li>Replace image URLs with local assets or classroom pictures for personalization.</li>
+            <li>Adjust hints or add timers to increase challenge (try using <code>setTimeout</code> or adding a timer component).</li>
+            <li>Use audio voice-overs for each clue to support weaker readers (HTML5 audio or Web Speech API).</li>
+          </ul>
+        </div>
+
+        <div className="mt-4 text-xs text-gray-500">
+          <strong>How to run:</strong> Copy this file into a React project (e.g., create-react-app or Vite). Make sure Tailwind CSS is enabled for styling — or replace classes with your own CSS.
+        </div>
+
+      </div>
+    </div>
+  );
+}
